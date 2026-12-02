@@ -1123,12 +1123,12 @@ function resolveWild(k){
     const pairs=[]; live.forEach(a=>live.forEach(b=>{ if(a!==b&&cnt[b]>=2) pairs.push([a,b]); }));
     if(pairs.length){ const [a,b]=pick(pairs); moves=[{id:pick(itemsOf(b)),from:b,to:a,how:"sneak"}]; }
   } else if(c.wild==="revive"){
-    // bring one lost item back: to a small team still in the game if possible, and one the zombies can still get later
+    // bring one lost item back: only to a team still in the game (eaten teams stay eaten), preferably a small one, and one the zombies can still get later
     const x=state.plan.survivor, used=new Set(state.played), lost=[];
     const rules=["corridor","backpack","oyss"].map(id=>state.played.indexOf(id)+1).filter(v=>v>0);
-    cur.inv.forEach((L,i)=>L.forEach(it=>{ if(it.lost&&!it.gone&&it.id!==x) lost.push({i,id:it.id,lostOn:it.lost}); }));
+    cur.inv.forEach((L,i)=>L.forEach(it=>{ if(cnt[i]>0&&it.lost&&!it.gone&&it.id!==x) lost.push({i,id:it.id,lostOn:it.lost}); }));
     if(lost.length){
-      const w=o=>(cnt[o.i]>0?10/cnt[o.i]:1)*(killersLeft(o.id,used).some(cid=>!BASE[cid].lose[x])?4:.3)*(c.wild==="revive"&&c.id==="r_drawer"&&rules.includes(o.lostOn)?8:1);
+      const w=o=>(10/cnt[o.i])*(killersLeft(o.id,used).some(cid=>!BASE[cid].lose[x])?4:.3)*(c.wild==="revive"&&c.id==="r_drawer"&&rules.includes(o.lostOn)?8:1);
       const o=weighted(lost,w); moves=[{id:o.id,from:o.i,to:o.i,how:"revive"}];
     }
   } else if(c.wild==="caught"||c.wild==="justice"){
@@ -1240,7 +1240,7 @@ function renderPlay(){
           <button class="btn sec" id="autoPick">Let the game choose</button>`;
       } else {
         const ms=step.moves.filter(m=>m.how!=="back");
-        body=`<div class="wildhdr">${good?"Welcome back!":"What happened"}</div>`+(ms.length?`<ul class="movelist">${ms.map(m=>`<li>${moveText(m,T)}</li>`).join("")}</ul>`:`<p class="ctext">${good?"Nothing was lost yet, so there is nothing to bring back.":"Nobody can do anything this time. Phew!"}</p>`);
+        body=`<div class="wildhdr">${good?"Welcome back!":"What happened"}</div>`+(ms.length?`<ul class="movelist">${ms.map(m=>`<li>${moveText(m,T)}</li>`).join("")}</ul>`:`<p class="ctext">${good?"There is nothing to bring back this time.":"Nobody can do anything this time. Phew!"}</p>`);
       }
     } else {
       const hitBy={}, blockBy={};
