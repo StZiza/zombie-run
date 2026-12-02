@@ -329,8 +329,6 @@ main.fx-shake-soft{animation:shakes .14s linear infinite}
 .tier{font-style:normal;font-family:var(--f-cond);font-weight:700;font-size:11px;letter-spacing:.08em;padding:1px 5px;border-radius:3px;margin-left:5px;vertical-align:1px;white-space:nowrap}
 .tier.tough{background:#d4a634;color:#232818}
 .tier.sturdy{background:#9aa4ab;color:#232818}
-.team li.t-tough{border-left:5px solid #d4a634}
-.team li.t-sturdy{border-left:5px solid #9aa4ab}
 .team li .sh{font-size:14px;margin-left:2px}
 .team li .sh.used{opacity:.35;filter:grayscale(1)}
 .team li.blocked{animation:blocked 1.2s ease-out}
@@ -350,6 +348,7 @@ main.fx-shake-soft{animation:shakes .14s linear infinite}
 .front .lostlist li.saved .why{color:#7a5a12;font-style:normal;font-weight:600}
 .front .who .dot.sh{box-shadow:0 0 0 3px #d4a634}
 .log li.wild{border-color:#8f74c4}
+.team li.revived::after{background:#4f8a3c!important}
 @media (prefers-reduced-motion:reduce){ .team li.blocked,.team li.arrived,.team li.pick{animation:none} }
 @media (max-width:900px){
   .story,.choose,.play{grid-template-columns:minmax(0,1fr)}
@@ -414,8 +413,9 @@ main.fx-shake-soft{animation:shakes .14s linear infinite}
           <li>Each team chooses <b id="ruleN">6</b> items from the supply room.</li>
           <li><b>First come, first served:</b> every item belongs to only one team.</li>
           <li>Event cards will destroy items, but some items can help you find <b>new</b> ones. When your team has nothing left, the zombies get you.</li>
-          <li><b>🛡️ Tough</b> items always survive their first hit. <b>Sturdy</b> items sometimes do.</li>
+          <li>Some items are <b>tougher than they look</b>. Choose wisely!</li>
           <li><b>🃏 Wildcards</b> can make teams raid, trade, lend or steal items. But thieves can get caught!</li>
+          <li>Lost something? Don't give up. Some events <b>bring lost items back</b>.</li>
           <li>In the end, only <b>one item</b> survives. The team holding it is rescued!</li>
         </ol>
       </aside>
@@ -533,6 +533,33 @@ const TOUGH = [48,13,38,43,55,6];           // always survive their first hit
 const STURDY = [4,7,20,21,26,30,32,36,42,45,47,49,51,52,54,57,59,60];   // sometimes survive their first hit (a secret 40% chance)
 const tierOf = id=>TOUGH.includes(id)?"tough":STURDY.includes(id)?"sturdy":"";
 FOUND.forEach(([id,e,n])=>{ ITEM[id]={id,e,n,found:true}; });
+const SAVE = {   // how a tough or sturdy item escaped (shown instead of the reason it was lost)
+ 48:"Aziz Hoca said, “Five more minutes!”, slipped out of the back door and ran back to his team.",
+ 13:"Your dog ran off… but an hour later it came back, wagging its tail. Good boy!",
+ 38:"You had one last roll hidden at the bottom of your bag. There's always one more roll of duct tape.",
+ 43:"One small bottle and two plasters were still hiding in the side pocket. Just enough!",
+ 55:"You hid it inside your sock. Nobody ever checks socks.",
+ 6:"Luckily, you had a second copy folded inside your shoe.",
+ 4:"Everyone grabbed a corner and held on tight. The tent made it!",
+ 7:"Someone hid it behind the curtain on the conference hall stage. Safe!",
+ 20:"You guarded the bottle like treasure. Not one drop was lost.",
+ 21:"You carried the bike on your shoulders the whole way. Heavy, but worth it!",
+ 26:"You pulled the ladder up just in time and hid it on the roof.",
+ 30:"You landed the drone just in time and hid it under your jacket.",
+ 32:"You found two spare batteries and hid the radios in a lunchbox.",
+ 36:"You wrapped them in a scarf and kept them close. Not a scratch!",
+ 42:"It's heavier than it looks, but you didn't let go. It still works!",
+ 45:"You rolled it up tight inside a plastic bag and hid it in a locker.",
+ 47:"You hid the flask behind the photocopier. Nobody looks there.",
+ 49:"You protected the textbooks with your life. Aziz Hoca would be proud.",
+ 51:"Ferhan Hoca said, “Let's keep this short,” and was back in five minutes.",
+ 52:"Erman Hoca blew his whistle once. Everyone sat down, and the problem was solved.",
+ 54:"You hid the axe inside a cello case from the music room.",
+ 57:"Sezen Hoca smiled, said, “I'll be right back, canım,” and she really was.",
+ 59:"Six students carried the couch up the stairs together. Teamwork!",
+ 60:"You unplugged it, hid it under a desk and said nothing. It's still there!"
+};
+
 
 const STORIES = {
  1:"On the last night, you flashed the light from the school roof: three short, three long, three short. SOS! A rescue helicopter saw the signal and landed right next to you. The pilot said, “Nice Morse code!”",
@@ -673,6 +700,10 @@ const CARDS = [
   lose:{51:"Greeting every parent.",52:"Answering every question.",47:"The parents drank all the coffee.",57:"Telling every parent how wonderful their child is.",48:"Aziz Hoca has to talk to every parent."}},
  {id:"pickpockets",e:"👛",t:"Pickpockets",x:"At the tram stop, zombie pickpockets (yes, they exist) grab anything small from your pockets.",
   lose:{31:"Gone from your pocket.",46:"Gone from your pocket.",103:"Gone.",109:"Gone. 100 TL!",114:"Gone.",115:"Gone.",116:"Gone.",58:"Gone from your pocket.",120:"Gone from your pocket."}},
+ {id:"backpack",e:"🔍",t:"Backpack search",x:"Erman Hoca stands at the school gate: “Open your bags, please!” He confiscates everything that isn't allowed at school.",
+  lose:{31:"“You'll get it back at the end of term.”",58:"“I'll take that, thank you.”",2:"“No lighters at school!”",3:"“FIREWORKS?! Confiscated!”",10:"“And what is this for?” Confiscated.",35:"“This is not a study tool.”",37:"Confiscated before anyone glues anything.",44:"“What is that smell?!” Confiscated.",116:"“Hey, that's MY key!”"}},
+ {id:"cop31",e:"🚦",t:"COP31 traffic jam",x:"World leaders arrive in Antalya for the COP31 climate summit. The police close every road to the airport. Nothing with an engine can move, and the sky is a no-fly zone!",
+  lose:{25:"Stuck behind 40 black limousines.",56:"“No-fly zone during the summit!”",28:"No-fly zone! The police pull it down.",30:"Police drones catch it. No-fly zone!",103:"The jeep hasn't moved for three hours.",114:"Even the ambulance can't get through.",115:"The school bus is stuck at the first traffic light."}},
  {id:"quiet",e:"😮‍💨",t:"Quiet night",x:"Nothing happens. Everyone gets some sleep. Phew!",lose:{}}
 ];
 const BONUS = [
@@ -701,7 +732,13 @@ const WILDS = [
  {id:"w_caught",wild:"caught",e:"🚨",t:"Caught red-handed!",x:"Erman Hoca checks the cameras: “Who took that?” The raiders lose the item they stole."},
  {id:"w_justice",wild:"justice",e:"⚖️",t:"Sezen Hoca's justice",x:"Sezen Hoca saw the raid: “That's not yours, canım. Give it back.” The stolen item goes home."}
 ];
-const BASE = Object.fromEntries(CARDS.concat(BONUS,WILDS).map(c=>[c.id,c]));
+const REVIVES = [   // good events that bring one lost item back
+ {id:"r_lostfound",wild:"revive",e:"📦",t:"Lost and found",x:"The cleaning staff empty the lost-and-found box on the ground floor. Something you lost is in there!"},
+ {id:"r_repair",wild:"revive",e:"🔧",t:"The repair club",x:"The robotics club on floor -1 can fix anything. They bring one lost item back, good as new!"},
+ {id:"r_drawer",wild:"revive",e:"🗄️",t:"Erman Hoca's soft heart",x:"Erman Hoca opens the drawer of confiscated things: “Fine. Take it back. But this is the LAST time!”"}
+];
+const BASE = Object.fromEntries(CARDS.concat(BONUS,WILDS,REVIVES).map(c=>[c.id,c]));
+
 
 const TEAM_COLORS = ["var(--t1)","var(--t2)","var(--t3)","var(--t4)","var(--t5)","var(--t6)"];
 const KEY = "zombie-run-antalya-v2";
@@ -757,6 +794,7 @@ const SND=(()=>{
     chime(){ [784,988,1175,1568].forEach((f,i)=>tone({freq:f,dur:.9,gain:.14,delay:i*.09})); },
     bell(){ for(let i=0;i<8;i++) tone({freq:i%2?1250:1050,dur:.12,gain:.12,delay:i*.11,wave:"triangle"}); },
     ding(){ tone({freq:1320,dur:1.2,gain:.18}); tone({freq:2640,dur:.8,gain:.05}); },
+    horns(){ for(let i=0;i<9;i++){ const f=[330,370,415,294][i%4]; tone({freq:f,dur:.35+Math.random()*.3,gain:.07,wave:"square",delay:i*.22+Math.random()*.1}); } },
     whistle(){ tone({freq:2300,dur:.9,gain:.12,vib:28,vibDepth:120}); },
     squawks(){ for(let i=0;i<6;i++) tone({freq:1400+Math.random()*600,freqTo:700,dur:.22,gain:.08,wave:"sawtooth",delay:i*.25+Math.random()*.1}); },
     growl(){ tone({freq:85,dur:1.4,gain:.35,wave:"sawtooth",vib:22,vibDepth:18}); noise({type:"lowpass",freq:300,dur:1.4,gain:.2}); },
@@ -852,6 +890,11 @@ const FX=(()=>{
     corridor(){ stamp("🚸 STOP!",1700,"word"); sound("whistle"); },
     meeting(){ emojis(["📋","📄","🗂️"],"fall",14,2800,52); sound("ding"); },
     parents(){ emojis(["👨‍👩‍👧","👩‍👦","👨‍👧","🧑‍🦳"],"cross",10,3200,56); sound("murmur"); },
+    backpack(){ stamp("🔍",1500,"slow"); emojis(["🎒","📱","🔑","🧨"],"rise",10,2600,52); sound("whistle"); },
+    cop31(){ emojis(["🚗","🚙","🚓","🚕","🚦"],"cross",16,3200,58); stamp("🚦",1600,"blink"); sound("horns"); },
+    r_lostfound(){ P.burst(2200,90); emojis(["📦","✨"],"rise",10,2600,54); sound("chime"); },
+    r_repair(){ P.burst(2200,90); emojis(["🔧","🔩","✨"],"rise",10,2600,54); sound("chime"); },
+    r_drawer(){ P.burst(2200,90); stamp("🗄️",1500,"slow"); sound("chime"); },
     w_raid(){ mood("red",1600); stamp("⚔️",1500); sound("swish"); sound("growl"); },
     w_trade(){ emojis(["🤝","🔄"],"rise",10,2600,54); sound("chime"); },
     w_charity(){ stamp("🤲",1500); sound("ding"); },
@@ -891,7 +934,7 @@ const FX=(()=>{
     if(id!=="quiet"){ if(fxOn) flash(1,0,c.bonus?.5:.75); sound("whoosh"); }
     if(c.bonus){ if(fxOn){ mood("lucky",2600); P.burst(); stamp(ITEM[c.found].e,1800,"lucky"); if(id==="b_sezen") emojis(["💛","🌸","🎁"],"rise",18,3200,54); } sound("chime"); return; }
     if(!fxOn){ // sound only
-      const s={night:"hoot",silence:"shh",music:"notes",rain:"rain",power:"powerdown",bridge:"splash",mud:"squelch",climb:"groan",dogs:"growl",starving:"stomach",sugar:"swish",fire:"crackle",horde:"groan",storm:"thunder",battery:"powerdown",gulls:"squawks",quake:"rumble",thieves:"swish",pickpockets:"swish",freeze:"wind",heat:"wind",scratch:"swish",teacher:"ding",oyss:"bell",corridor:"whistle",meeting:"ding",parents:"murmur",last:"groan",quiet:"crickets",w_raid:"growl",w_trade:"chime",w_charity:"ding",w_sneak:"swish",w_caught:"whistle",w_justice:"ding"}[id];
+      const s={night:"hoot",silence:"shh",music:"notes",rain:"rain",power:"powerdown",bridge:"splash",mud:"squelch",climb:"groan",dogs:"growl",starving:"stomach",sugar:"swish",fire:"crackle",horde:"groan",storm:"thunder",battery:"powerdown",gulls:"squawks",quake:"rumble",thieves:"swish",pickpockets:"swish",freeze:"wind",heat:"wind",scratch:"swish",teacher:"ding",oyss:"bell",corridor:"whistle",meeting:"ding",parents:"murmur",last:"groan",quiet:"crickets",backpack:"whistle",cop31:"horns",r_lostfound:"chime",r_repair:"chime",r_drawer:"chime",w_raid:"growl",w_trade:"chime",w_charity:"ding",w_sneak:"swish",w_caught:"whistle",w_justice:"ding"}[id];
       if(s) sound(s); if(id==="quiet") sound("crackle",7,.5); return; }
     (RUN[id]||(()=>flash()))();
   }
@@ -928,6 +971,7 @@ function simulate(order,T){
       if(ti>=0){ inv[ti].push({id:c.found,found:true,got:k+1,lost:0,gone:0,shield:0}); step.gains.push({team:ti,id:c.found}); } else step.fail=true;
     } else if(c.wild){
       (MV[k]||[]).forEach(m=>{
+        if(m.how==="revive"){ const it=inv[m.to].find(e=>e.id===m.id&&e.lost&&!e.gone); if(it){ it.lost=0; it.in="revive"; it.got=k+1; it.shield=0; step.moves.push(m); } return; }
         if(m.destroy){ const it=inv[m.from].find(e=>e.id===m.id&&alive(e)); if(it){ it.lost=k+1; step.hits.push({team:m.from,id:m.id}); step.moves.push(m); lastRaid=null; } return; }
         if(!move(m.id,m.from,m.to,k,m.how)) return;
         step.moves.push(m);
@@ -991,7 +1035,8 @@ function buildPlan(fresh){
   let wilds;
   if(fresh){
     wilds=[shuffle(["w_raid","w_trade"])[0], shuffle(["w_charity","w_sneak"])[0]];
-    if(Math.random()<.25) wilds.push(shuffle(["w_raid","w_trade","w_charity","w_sneak"].filter(w=>!wilds.includes(w)))[0]);
+    if(Math.random()<.6) wilds.push(shuffle(REVIVES.map(r=>r.id))[0]);   // a lost item may come back
+    if(Math.random()<.15) wilds.push(shuffle(["w_raid","w_trade","w_charity","w_sneak"].filter(w=>!wilds.includes(w)))[0]);
   } else wilds=state.deck.filter(id=>BASE[id]&&BASE[id].wild);
   // karma: after a raid, the raiders may be caught, or Sezen Hoca may send the item back
   const karma=["w_caught","w_justice"];
@@ -1040,7 +1085,7 @@ function scoreOrder(o,x,T,win,P){
   for(let j=0;j<o.length;j++){
     const k=P+j, s=steps[k], c=CARD(o[j]);
     if(c.bonus){ if(s.fail) fails++; else { const t=s.gains[0].team; if(k>0 && steps[k-1].alive[t]<=2) comeback++; if(j===0&&!P) score-=10; } }
-    else if(c.wild){ if(end>=0) wildLate++; else if(!P && j<2) score-=40; if((c.wild==="caught"||c.wild==="justice") && j>2) score-=25*(j-2); }
+    else if(c.wild){ if(end>=0) wildLate++; else if(!P && j<2) score-=40; if((c.wild==="caught"||c.wild==="justice") && j>2) score-=25*(j-2); if(c.wild==="revive" && P+j<5) score-=30; }
     else if(o[j]!=="quiet" && !s.hits.length && !s.blocks.length && end<0) wasted++;
     if(firstOut<0 && s.alive.some(v=>v===0)) firstOut=j;
     if(alone<0 && s.alive.every((v,i)=>i===win||v===0)) alone=j;
@@ -1057,7 +1102,7 @@ function scoreOrder(o,x,T,win,P){
 
 /* ---------- wildcards: what happens when one is flipped ---------- */
 function resolveWild(k){
-  const c=CARD(state.played[k]), T=teams(), cur=simulate(state.played.slice(0,k),T);
+  const c=CARD(state.played[k]), T=teams(), cur=simulate(state.played.slice(0,k+1),T);   // includes a loan that comes back on this card
   const cnt=cur.inv.map(L=>L.filter(alive).length), live=cnt.map((v,i)=>i).filter(i=>cnt[i]>0);
   const pick=a=>shuffle(a)[0], itemsOf=i=>cur.inv[i].filter(alive).map(e=>e.id);
   let moves=[];
@@ -1077,6 +1122,15 @@ function resolveWild(k){
   } else if(c.wild==="sneak"){
     const pairs=[]; live.forEach(a=>live.forEach(b=>{ if(a!==b&&cnt[b]>=2) pairs.push([a,b]); }));
     if(pairs.length){ const [a,b]=pick(pairs); moves=[{id:pick(itemsOf(b)),from:b,to:a,how:"sneak"}]; }
+  } else if(c.wild==="revive"){
+    // bring one lost item back: to a small team still in the game if possible, and one the zombies can still get later
+    const x=state.plan.survivor, used=new Set(state.played), lost=[];
+    const rules=["corridor","backpack","oyss"].map(id=>state.played.indexOf(id)+1).filter(v=>v>0);
+    cur.inv.forEach((L,i)=>L.forEach(it=>{ if(it.lost&&!it.gone&&it.id!==x) lost.push({i,id:it.id,lostOn:it.lost}); }));
+    if(lost.length){
+      const w=o=>(cnt[o.i]>0?10/cnt[o.i]:1)*(killersLeft(o.id,used).some(cid=>!BASE[cid].lose[x])?4:.3)*(c.wild==="revive"&&c.id==="r_drawer"&&rules.includes(o.lostOn)?8:1);
+      const o=weighted(lost,w); moves=[{id:o.id,from:o.i,to:o.i,how:"revive"}];
+    }
   } else if(c.wild==="caught"||c.wild==="justice"){
     const r=cur.lastRaid;
     if(r && cur.inv[r.to].some(e=>e.id===r.id&&alive(e)) && cnt[r.to]>=2){
@@ -1126,7 +1180,7 @@ function renderItems(){
   $("#items").innerHTML=ITEMS.map(([id,e,n])=>{
     const o=ownerOf(id), mine=o===state.active, taken=o>=0&&!mine;
     return `<button class="tile${mine?" mine":""}${taken?" taken":""}" data-item="${id}" aria-pressed="${mine}" title="${esc(n)}${taken?" (taken by "+esc(T[o].name)+")":""}">
-      <span class="no">#${id}${tierOf(id)?` <i class="tier ${tierOf(id)}">${tierOf(id)==="tough"?"🛡️ TOUGH":"STURDY"}</i>`:""}</span><span class="em">${e}</span><span class="nm">${esc(n)}</span>
+      <span class="no">#${id}</span><span class="em">${e}</span><span class="nm">${esc(n)}</span>
       ${o>=0?`<span class="dots"><span class="dot" style="background:${TEAM_COLORS[o]}"></span></span>${taken?`<span class="owner">${esc(T[o].name)}</span>`:""}`:""}</button>`;
   }).join("");
 }
@@ -1152,12 +1206,12 @@ function renderStart(){
   $("#startAnyway").hidden = true;
 }
 const OUT={raid:"STOLEN",trade:"TRADED",loan:"LENT",sneak:"STOLEN",justice:"RETURNED",back:"RETURNED"};
-const IN={raid:"RAIDED",trade:"TRADED",loan:"BORROWED",sneak:"STOLEN",justice:"RETURNED",back:"BACK"};
+const IN={revive:"BACK!",raid:"RAIDED",trade:"TRADED",loan:"BORROWED",sneak:"STOLEN",justice:"RETURNED",back:"BACK"};
 function moveText(m,T){
   const it=ITEM[m.id], nm=`${it.e} <b>${esc(it.n)}</b>`, a=`<b>${esc(T[m.from].name)}</b>`, b=m.to!==undefined?`<b>${esc(T[m.to].name)}</b>`:"";
   if(m.destroy) return `Erman Hoca confiscates ${nm} from ${a}. Gone!`;
   return {raid:`${b} raided ${nm} from ${a}.`, trade:`${a} gave ${nm} to ${b}.`, loan:`${a} lent ${nm} to ${b}. It comes back after two cards.`,
-    sneak:`${b} stole ${nm} from ${a}.`, justice:`${nm} goes back to ${b}.`, back:`${nm} goes back to ${b}.`}[m.how];
+    sneak:`${b} stole ${nm} from ${a}.`, justice:`${nm} goes back to ${b}.`, back:`${nm} goes back to ${b}.`, revive:`${nm} is back for ${b}!`}[m.how];
 }
 function survivor(){ const sim=current(); for(let i=0;i<sim.inv.length;i++){ const it=sim.inv[i].find(alive); if(it) return {id:it.id,team:i}; } return null; }
 function renderPlay(){
@@ -1170,7 +1224,7 @@ function renderPlay(){
   const c3=$("#card3d"), front=$("#cardFront");
   const dot=(i,cls="")=>`<span class="dot${cls}" style="background:${TEAM_COLORS[i]}"></span>`;
   if(last){
-    front.classList.toggle("bonus",!!last.bonus); front.classList.toggle("wild",!!last.wild);
+    const good=last.wild==="revive"; front.classList.toggle("bonus",!!last.bonus||good); front.classList.toggle("wild",!!last.wild&&!good);
     let body;
     if(last.bonus){
       const trig=ITEM[last.trigger], f=ITEM[last.found];
@@ -1186,7 +1240,7 @@ function renderPlay(){
           <button class="btn sec" id="autoPick">Let the game choose</button>`;
       } else {
         const ms=step.moves.filter(m=>m.how!=="back");
-        body=`<div class="wildhdr">What happened</div>`+(ms.length?`<ul class="movelist">${ms.map(m=>`<li>${moveText(m,T)}</li>`).join("")}</ul>`:`<p class="ctext">Nobody can do anything this time. Phew!</p>`);
+        body=`<div class="wildhdr">${good?"Welcome back!":"What happened"}</div>`+(ms.length?`<ul class="movelist">${ms.map(m=>`<li>${moveText(m,T)}</li>`).join("")}</ul>`:`<p class="ctext">${good?"Nothing was lost yet, so there is nothing to bring back.":"Nobody can do anything this time. Phew!"}</p>`);
       }
     } else {
       const hitBy={}, blockBy={};
@@ -1197,12 +1251,12 @@ function renderPlay(){
       body = entries.length
         ? `<div class="losthdr">Everyone loses</div><ul class="lostlist">${entries.map(([id,why])=>{const it=ITEM[id], hs=hitBy[id]||[], bs=blockBy[id]||[];
             const saved=bs.length&&!hs.length;
-            return `<li class="${act(id)?"":"nobody"}${saved?" saved":""}"><span class="e">${it.e}</span><span><b>${+id<100?"#"+id+" ":""}${esc(it.n)}</b><span class="why">${saved?"🛡️ Blocked! The shield breaks, but the item survives.":esc(why)}</span></span><span class="who">${hs.map(i=>dot(i)).join("")}${bs.map(i=>dot(i," sh")).join("")}</span></li>`;}).join("")}</ul>`
+            return `<li class="${act(id)?"":"nobody"}${saved?" saved":""}"><span class="e">${it.e}</span><span><b>${+id<100?"#"+id+" ":""}${esc(it.n)}</b><span class="why">${saved?esc(SAVE[id]||"It was a close call, but somehow it made it!"):esc(why)}</span></span><span class="who">${hs.map(i=>dot(i)).join("")}${bs.map(i=>dot(i)).join("")}</span></li>`;}).join("")}</ul>`
         : `<div class="phew">No items lost!</div>`;
     }
     const backs=step.moves.filter(m=>m.how==="back");
     if(backs.length) body+=backs.map(m=>`<p class="gnote">↩ ${moveText(m,T)}</p>`).join("");
-    front.innerHTML=`<div class="ctop"><span>${last.wild?"Wildcard":"Event"} ${n}</span><span>Day ${Math.min(3,1+Math.floor((n-1)/4))}</span></div>
+    front.innerHTML=`<div class="ctop"><span>${last.wild&&!good?"Wildcard":"Event"} ${n}</span><span>Day ${Math.min(3,1+Math.floor((n-1)/4))}</span></div>
       <div class="cem">${last.e}</div><h3>${esc(last.t)}</h3><p class="ctext">${esc(last.x)}</p>${body}`;
     c3.classList.add("flipped");
   } else { c3.classList.remove("flipped"); front.innerHTML=""; front.classList.remove("bonus","wild"); }
@@ -1217,15 +1271,15 @@ function renderPlay(){
       <h3>${esc(t.name)}</h3>
       <div class="left">${alv===0?`Eaten on card ${ate}`:i===win?"Rescued!":`${alv} item${alv===1?"":"s"} left`}</div>
       <ul>${L.map(it=>{
-        const tier=tierOf(it.id), jf=state.justFlipped, fresh=jf&&it.lost===n, got=jf&&it.got===n, blocked=jf&&step&&step.blocks.some(b=>b.id===it.id);
+        const jf=state.justFlipped, fresh=jf&&it.lost===n, got=jf&&it.got===n, blocked=jf&&step&&step.blocks.some(b=>b.id===it.id);
         const tag=it.gone?OUT[it.out]:it.in?IN[it.in]:"", pk=sim&&pickable(i,it,cnt);
-        const sh=!it.lost&&!it.gone&&(TOUGH.includes(it.id)||(D[it.id]&&!it.shield)) ? `<span class="sh${it.shield?"":" used"}" title="${it.shield?"Shield ready":"Shield used"}">🛡️</span>` : "";
-        return `<li class="${it.lost?"lost":""}${it.gone?" gone":""}${it.in&&!it.gone?" moved":""}${it.found?" found":""}${GIFTS.includes(it.id)?" gift":""}${tier?" t-"+tier:""}${fresh?" fresh":""}${got&&it.found&&!it.in?" gained":""}${got&&it.in&&!it.gone?" arrived":""}${blocked?" blocked":""}${pk?" pick":""}"${tag?` data-tag="${tag}"`:""}${pk?` data-pick="${i}:${it.id}" tabindex="0" role="button"`:""}><span class="e">${ITEM[it.id].e}</span>${esc(ITEM[it.id].n)}${sh}</li>`;}).join("")}</ul>
+        const sh="";
+        return `<li class="${it.lost?"lost":""}${it.gone?" gone":""}${it.in&&!it.gone?" moved":""}${it.in==="revive"&&!it.gone&&!it.lost?" revived":""}${it.found?" found":""}${GIFTS.includes(it.id)?" gift":""}${fresh?" fresh":""}${got&&it.found&&!it.in?" gained":""}${got&&it.in&&!it.gone?" arrived":""}${blocked?" blocked":""}${pk?" pick":""}"${tag?` data-tag="${tag}"`:""}${pk?` data-pick="${i}:${it.id}" tabindex="0" role="button"`:""}><span class="e">${ITEM[it.id].e}</span>${esc(ITEM[it.id].n)}${sh}</li>`;}).join("")}</ul>
       ${alv===0?`<div class="eaten">EATEN</div>`:""}
       ${dying.includes(i)?`<div class="bite" aria-hidden="true"><span class="bz two">🧟‍♀️</span><span class="bz three">🧟‍♂️</span><span class="bz">🧟</span></div>`:""}
     </div>`;
   }).join("");
-  $("#log").innerHTML = n? state.played.map((id,k)=>`<li${CARD(id).bonus?' class="lucky"':CARD(id).wild?' class="wild"':""}><b>${k+1}</b>${CARD(id).e} ${esc(CARD(id).t)}</li>`).join("") : `<li>None yet</li>`;
+  $("#log").innerHTML = n? state.played.map((id,k)=>`<li${CARD(id).bonus||CARD(id).wild==="revive"?' class="lucky"':CARD(id).wild?' class="wild"':""}><b>${k+1}</b>${CARD(id).e} ${esc(CARD(id).t)}</li>`).join("") : `<li>None yet</li>`;
   clearTimeout(window.__zrPrompt);
   const wantPrompt = done && !state.revealed && state.phase==="play";
   if(wantPrompt){
